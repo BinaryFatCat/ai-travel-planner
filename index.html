@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>智能旅行规划助手</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="https://cdn.tailwindcss.com "></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css "
+    />
+    <script src="https://cdn.bootcdn.net/ajax/libs/marked/4.3.0/marked.min.js "></script>
+    <base target="_blank" />
+  </head>
+  <body class="bg-gray-50">
+    <div class="flex h-screen">
+      <!-- 左侧功能面板 -->
+      <div class="w-96 bg-white shadow-lg p-6 overflow-y-auto">
+        <h1 class="text-2xl font-bold text-gray-800 mb-6">
+          <i class="fas fa-route text-blue-600 mr-2"></i>智能旅行规划助手
+        </h1>
+
+        <div class="mb-6">
+          <label class="block text-sm font-medium text-gray-700 mb-2"
+            >请输入您的旅行需求：</label
+          >
+          <textarea
+            id="userInput"
+            class="w-full h-32 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            placeholder="例如：我想去成都，3 天，预算 2000 元，爱吃火锅"
+          ></textarea>
+        </div>
+
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-gray-700 mb-1"
+            >起始位置（经纬度或地名）：</label
+          >
+          <input
+            type="text"
+            id="startInput"
+            class="w-full p-2 border border-gray-300 rounded-lg"
+            placeholder="例：116.397428,39.90923 或 天安门"
+          />
+        </div>
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-gray-700 mb-1"
+            >目标位置（经纬度或地名）：</label
+          >
+          <input
+            type="text"
+            id="targetInput"
+            class="w-full p-2 border border-gray-300 rounded-lg"
+            placeholder="例：116.397428,39.90923 或 天安门"
+          />
+        </div>
+
+        <div class="flex space-x-3 mb-6">
+          <button
+            id="recordButton"
+            class="flex-1 bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition-colors"
+          >
+            <i class="fas fa-microphone mr-2"></i>语音录入
+          </button>
+          <button
+            id="generatePlan"
+            class="flex-1 bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors"
+          >
+            <i class="fas fa-magic mr-2"></i>生成计划
+          </button>
+          <button
+            id="navButton"
+            class="flex-1 bg-purple-600 text-white py-2 px-4 rounded-lg hover:bg-purple-700 transition-colors"
+          >
+            <i class="fas fa-route mr-2"></i>导航
+          </button>
+        </div>
+
+        <div
+          id="loadingIndicator"
+          class="hidden mb-4 p-3 bg-blue-100 border border-blue-300 rounded-lg"
+        >
+          <div class="flex items-center">
+            <div
+              class="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mr-2"
+            ></div>
+            <span class="text-blue-700 font-medium">AI正在生成旅行计划...</span>
+          </div>
+        </div>
+
+        <!-- API 配置 -->
+        <div class="border-t pt-6">
+          <h3 class="text-lg font-semibold text-gray-800 mb-4">API配置</h3>
+          <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1"
+              >高德地图API密钥：</label
+            >
+            <input
+              type="password"
+              id="amapKey"
+              class="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1">
+              高德 Web 服务 Key（地理编码/导航）：
+            </label>
+            <input
+              type="password"
+              id="amapWebKey"
+              class="w-full p-2 border border-gray-300 rounded-lg"
+              placeholder="例：3b8b7f8b8b7f8b7f8b7f8b7f8b7f8b7f"
+            />
+          </div>
+          <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1"
+              >科大讯飞API密钥：</label
+            >
+            <input
+              type="password"
+              id="xfyunKey"
+              class="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1"
+              >Qwen大模型API密钥：</label
+            >
+            <input
+              type="password"
+              id="qwenKey"
+              class="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          <button
+            id="saveApiKeys"
+            class="w-full bg-gray-600 text-white py-2 px-4 rounded-lg hover:bg-gray-700 transition-colors"
+          >
+            <i class="fas fa-save mr-2"></i>保存配置
+          </button>
+        </div>
+
+        <div id="travelPlan" class="hidden mt-6 p-4 bg-gray-50 rounded-lg">
+          <h3 class="text-lg font-semibold text-gray-800 mb-3">您的旅行计划</h3>
+          <div id="planContent" class="prose prose-sm"></div>
+        </div>
+      </div>
+
+      <!-- 右侧地图 -->
+      <div class="flex-1 relative">
+        <div id="map" class="w-full h-full"></div>
+        <div
+          id="mapLoading"
+          class="absolute inset-0 flex items-center justify-center bg-white bg-opacity-90"
+        >
+          <div class="text-center">
+            <div
+              class="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"
+            ></div>
+            <p class="text-gray-600">正在加载地图...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 本地录音库 -->
+    <script src="js/map.js"></script>
+    <script src="js/qwen.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>
